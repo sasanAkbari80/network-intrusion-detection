@@ -26,9 +26,9 @@ connection) and trains models to classify each one as **Normal** or
 1. **EDA** — examined class balance, protocol type vs. attack rate, byte
    transfer patterns, and feature correlations with the attack label.
 2. **Preprocessing:**
-   - Label-encoded categorical features (`protocol_type`, `service`, `flag`)
-   - Implemented a safeguard to detect unseen categorical values in the test set and map them to the most common training category; no unseen values were encountered in the current dataset
-   - Standardized features with `StandardScaler` (fit on train only)
+   - Label-encoded categorical features (`protocol_type`, `service`, `flag`) using encoders fitted on the training set.
+   - Implemented a safeguard for unseen categorical values in the test set by mapping them to the most common training category; no unseen values were encountered in the current dataset.
+   - Standardized features using `StandardScaler`, fitted on the training set only.
 3. **Modeling** — trained Logistic Regression and Random Forest classifiers.
 4. **Evaluation** — ROC-AUC, precision/recall, confusion matrices, and
    5-fold cross-validation.
@@ -43,32 +43,23 @@ connection) and trains models to classify each one as **Normal** or
 5-fold cross-validation on the training set gave a mean ROC-AUC of **1.0000**
 for Random Forest — near-perfect on training-distribution data.
 
-**Most important features (Random Forest):** `src_bytes`, `dst_bytes`,
-`same_srv_rate`, `dst_host_same_srv_rate`, `flag` — consistent with known
-attack signatures such as SYN floods (high error rates) and DoS bursts
-(abnormal byte volumes).
+**Most important features (Random Forest):** `src_bytes`, `dst_bytes`, `same_srv_rate`, `dst_host_same_srv_rate`, and `flag`. These features capture aspects of data-transfer volume, service consistency, and connection status that help the model distinguish normal from attack traffic. Feature importance reflects the model's predictive use of these features; it does not, by itself, establish causation or prove that a feature uniquely identifies a particular attack.
 
 ### A key limitation, honestly reported
 
-Random Forest's near-perfect **1.0000 cross-validation score** on the
-training set vs. its **0.962 ROC-AUC** on the held-out test set — and more
-importantly, an **attack recall of only 0.62** on the test set — reveals a
-real gap. NSL-KDD's test set intentionally includes attack patterns and
-distributions not seen during training, so the model generalizes far less
-perfectly than the training-set cross-validation suggests. In practice, this
-means the model as currently trained would **miss roughly 38% of real
-attacks** it hasn't been shaped on — a critical shortcoming for an actual
-intrusion detection system, where missed attacks (false negatives) are far
-costlier than false alarms.
+Random Forest achieved a ROC-AUC of **0.962** on the held-out test set, compared with a mean five-fold cross-validation ROC-AUC of **1.0000** on the training set. The test-set attack recall was only **0.62**, meaning that the model failed to identify approximately 38% of the attack records in this test set at the default classification threshold.
+
+The difference between cross-validation and test performance suggests a potential generalization gap, although the current evaluation does not establish its exact cause. The official NSL-KDD test set includes attack types absent from the training set, making it useful for examining how a detector performs under differences in attack distributions. However, the overall attack recall reported here does not measure recall on previously unseen attack types separately.
+
+For an intrusion detection system, this limitation matters because missed attacks can have serious consequences. Further evaluation should isolate performance on unseen attack types and use a preprocessing pipeline fitted independently within each cross-validation fold.
 
 ## What this project demonstrates
 
-- End-to-end ML workflow: EDA → preprocessing → modeling → evaluation
-- Correct handling of train/test leakage (scaler and encoders fit on train
-  only, unseen category handling)
-- Cross-validation to sanity-check results beyond a single train/test split
-- Critical interpretation of results rather than reporting metrics at face
-  value — recognizing where a strong-looking AUC hides a weaker recall
+- End-to-end machine learning workflow: exploratory data analysis, preprocessing, model training, and evaluation.
+- Train-only fitting of categorical encoders and the feature scaler for the main train/test evaluation.
+- A safeguard for detecting and handling unseen categorical values, although no such values were encountered in the current test set.
+- Comparative evaluation using ROC-AUC, precision, recall, F1-score, accuracy, confusion matrices, and cross-validation.
+- Critical interpretation of evaluation metrics, including the distinction between strong ROC-AUC and lower attack recall.
 
 ## Limitations & Future Work
 
