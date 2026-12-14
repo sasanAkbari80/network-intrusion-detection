@@ -27,8 +27,7 @@ connection) and trains models to classify each one as **Normal** or
    transfer patterns, and feature correlations with the attack label.
 2. **Preprocessing:**
    - Label-encoded categorical features (`protocol_type`, `service`, `flag`)
-   - Explicitly handled `service` values present in the test set but unseen
-     during training (mapped to the most common training category)
+   - Implemented a safeguard to detect unseen categorical values in the test set and map them to the most common training category; no unseen values were encountered in the current dataset
    - Standardized features with `StandardScaler` (fit on train only)
 3. **Modeling** — trained Logistic Regression and Random Forest classifiers.
 4. **Evaluation** — ROC-AUC, precision/recall, confusion matrices, and
